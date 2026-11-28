@@ -50,8 +50,12 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual((cfg.energy.window_points, cfg.energy.share), (56, (0.75, 0.85)))
         self.assertEqual(list(cfg.energy_accounts), [11])           # 99 — не разрешённый аккаунт
         self.assertEqual(cfg.energy_accounts[11].height_cm, 175.0)
+        self.assertEqual(cfg.energy_accounts[11].sex, "м")          # по умолчанию
+        self.ini.write_text(base + "[energy.11]\nsex = Ж\nheight_cm = 165\n", encoding="utf-8")
+        self.assertEqual(load_config(self.env, self.ini).energy_accounts[11].sex, "ж")
         for bad in ("[energy]\ngoal_share = 0.9-0.7\n", "[energy]\nmin_points = 50\n",
-                    "[energy.11]\nheight_cm = сто\n", "[energy.11]\nheight_cm = 175\nbirth_date = 01.01.1990\n"):
+                    "[energy.11]\nheight_cm = сто\n", "[energy.11]\nheight_cm = 175\nbirth_date = 01.01.1990\n",
+                    "[energy.11]\nheight_cm = 175\nsex = x\n"):
             self.ini.write_text(base + bad, encoding="utf-8")
             with self.assertRaises(ConfigError):
                 load_config(self.env, self.ini)

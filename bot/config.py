@@ -24,6 +24,11 @@ BOT_TOKEN_RE = re.compile(r"\d{6,}:[A-Za-z0-9_-]{30,}")
 CLAUDE_TOKEN_RE = re.compile(r"sk-ant-oat\d*-[A-Za-z0-9_-]{20,}")
 
 
+def _empty_map() -> MappingProxyType:
+    # не MappingProxyType({}) по умолчанию: в Python 3.11 dataclass отвергает нехешируемые значения
+    return MappingProxyType({})
+
+
 class ConfigError(Exception):
     """Ошибка конфигурации. Текст безопасен для лога: секретов в нём нет."""
 
@@ -61,6 +66,7 @@ class EnergyAccount:
     """[energy.<user_id>]: для оценки жира по обхватам (файл «измерения тела.csv» в папке архива)."""
     height_cm: float
     birth_date: "date | None" = None
+    sex: str = "м"      # «м» | «ж»; модель расхода (формулы обхватов, Форбс) пока только для мужчин
 
 
 @dataclass(frozen=True)
@@ -80,19 +86,19 @@ class Config:
     claude_timeout_text: int
     claude_timeout_photo: int
     claude_max_calls_per_hour: int
-    accounts: "MappingProxyType[int, str]" = MappingProxyType({})  # user_id → имя папки архива
+    accounts: "MappingProxyType[int, str]" = field(default_factory=_empty_map)  # user_id → имя папки архива
     day_start_hour: int = 4
     auto_total_hour: int = 5             # с этого часа автоматически считается итог закончившегося дня
-    goals: "MappingProxyType[int, Goals]" = MappingProxyType({})
+    goals: "MappingProxyType[int, Goals]" = field(default_factory=_empty_map)
     energy: EnergySettings = EnergySettings()
-    energy_accounts: "MappingProxyType[int, EnergyAccount]" = MappingProxyType({})   # у кого цели по расходу
+    energy_accounts: "MappingProxyType[int, EnergyAccount]" = field(default_factory=_empty_map)   # у кого цели по расходу
     lookup: Lookup = Lookup()
     algorithm: Params = Params()
     reference: "reference_tables.Reference | None" = None   # общий справочник продуктов и блюд (None — нет)
     questions: "dict | None" = None    # вопросы к сообщениям (reference_questions.ini; None — не задаются)
     mass: "mass_tables.Tables | None" = None   # справочные таблицы массы по фото (None — измерение выключено)
-    models: "MappingProxyType[str, str]" = MappingProxyType({})  # задача → модель (estimate, day_total, lookup)
-    efforts: "MappingProxyType[str, str]" = MappingProxyType({})  # задача → усилие (пусто — по умолчанию)
+    models: "MappingProxyType[str, str]" = field(default_factory=_empty_map)  # задача → модель (estimate, day_total, lookup)
+    efforts: "MappingProxyType[str, str]" = field(default_factory=_empty_map)  # задача → усилие (пусто — по умолчанию)
 
     def model_for(self, purpose: str) -> str:
         return self.models.get(purpose) or self.claude_model
@@ -193,6 +199,16 @@ def parse_goals(ini, allowed: frozenset) -> "MappingProxyType[int, Goals]":
     return MappingProxyType(goals)
 
 
+SEXES = {"м": "м", "муж": "м", "m": "м", "male": "м", "ж": "ж", "жен": "ж", "f": "ж", "female": "ж"}
+
+
+def parse_sex(value: str, section: str) -> str:
+    sex = SEXES.get(value.strip().lower())
+    if sex is None:
+        raise ConfigError(f"config.ini [{section}] sex — «м» или «ж»")
+    return sex
+
+
 def parse_energy(ini, allowed: frozenset) -> "tuple[EnergySettings, MappingProxyType[int, EnergyAccount]]":
     if not ini.has_section("energy"):
         ini.add_section("energy")
@@ -227,7 +243,7 @@ def parse_energy(ini, allowed: frozenset) -> "tuple[EnergySettings, MappingProxy
             birth = date.fromisoformat(bd) if bd else None
         except ValueError:
             raise ConfigError(f"config.ini [{name}] birth_date — ГГГГ-ММ-ДД") from None
-        accounts[int(uid)] = EnergyAccount(height, birth)
+        accounts[int(uid)] = EnergyAccount(height, birth, parse_sex(ini[name].get("sex", "м"), name))
     return settings, MappingProxyType(accounts)
 
 

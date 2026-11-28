@@ -110,6 +110,12 @@ class ComputeTest(unittest.TestCase):
         self.assertEqual(row["status"], "error")
         self.assertIn("измерения тела", row["details"]["error"])
 
+    def test_female_not_estimated(self):
+        food, weights = synthetic(30)
+        row = energy_goal.compute(food, weights, None, replace(ACCOUNT, sex="ж"), SETTINGS, "2026-07-01")
+        self.assertEqual(row["status"], "error")
+        self.assertIn("только для мужчин", row["details"]["error"])
+
 
 def at(text: str) -> int:
     return int(datetime.fromisoformat(text).replace(tzinfo=timezone(timedelta(hours=3))).timestamp())

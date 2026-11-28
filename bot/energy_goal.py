@@ -11,6 +11,7 @@
 4. Цель по калориям на день D = `share` × E (по умолчанию 0,7–0,9 E). Граница — E_now: если за день съедено больше,
    итог дня это показывает.
 Жир (для энергии килограмма потерь ρ) — по обхватам из «измерения тела.csv» в папке архива (исследование 03).
+Модель откалибрована для мужчин; при sex = ж в [energy.<id>] оценка не делается (цель — из [goals.<id>]).
 
 Расчёт — в отдельном потоке (секунда-две), данные из базы читаются и результат пишется в основном потоке.
 Одна строка на аккаунт и день. Цель дня пересчитывается, если после её расчёта менялись еда или вес прошлых дней
@@ -32,6 +33,8 @@ from bot.weight import Weights
 log = logging.getLogger("energy_goal")
 
 GIRTHS_CSV = "измерения тела.csv"
+# Формулы жира по обхватам, уравнение Форбса и недельный рисунок питания в bot/energy — для мужчин
+MALE_ONLY = "модель расхода пока только для мужчин — цель из [goals.*]"
 
 
 @dataclass(frozen=True)
@@ -52,6 +55,9 @@ def compute(food: dict, weights: dict, girths_csv: Optional[Path], account: Ener
 
     Возвращает поля строки energy_goals (status, points, …, details). Чистая функция: без базы и Telegram.
     """
+    if account.sex != "м":
+        return {"status": "error", "points": 0,
+                "details": {"error": MALE_ONLY}}
     import numpy as np
     import pandas as pd
 
