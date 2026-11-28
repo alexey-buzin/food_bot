@@ -1,7 +1,9 @@
 # Шаблон unit-файла. Настоящий файл собирает deploy/install_service.sh:
-# подставляет пути и добавляет ограничения из deploy/sandbox.properties.
+# подставляет пути, User=/Group= (бот работает от вашего имени) и ограничения из deploy/sandbox.properties.
 [Unit]
 Description=Telegram-бот: дневник калорий и белка
+Wants=network-online.target
+After=network-online.target
 # Перезапускать без ограничения числа попыток (сеть может пропадать надолго)
 StartLimitIntervalSec=0
 

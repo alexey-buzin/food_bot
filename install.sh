@@ -30,9 +30,10 @@ esac
 
 step "Система ($OS)"
 if [[ "$OS" == linux ]]; then
-    command -v systemd-run >/dev/null && systemctl --user show-environment >/dev/null 2>&1 \
-        || die "нужен systemd с пользовательскими службами (systemctl --user): бот работает в его песочнице"
-    ok "systemd (пользовательские службы)"
+    command -v systemd-run >/dev/null && [[ -d /run/systemd/system ]] \
+        || die "нужен systemd: бот работает в его песочнице"
+    ok "systemd"
+    command -v sudo >/dev/null || die "нужен sudo: песочница и служба бота — системные юниты systemd"
     if ! command -v bwrap >/dev/null; then
         echo "  Нет bubblewrap — в нём запускается Claude."
         if command -v apt-get >/dev/null && ask_yes "Установить: sudo apt-get install bubblewrap?"; then

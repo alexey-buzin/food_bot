@@ -65,19 +65,21 @@ cd calorie-bot
 
 Установщик проходит по шагам и пропускает то, что уже готово. Его можно запускать повторно.
 
-1. **Проверяет систему.** На Linux нужны systemd и bubblewrap; bubblewrap установщик предложит поставить
-   через apt. На macOS нужен sandbox-exec.
+1. **Проверяет систему.** На Linux нужны systemd, sudo и bubblewrap; bubblewrap установщик предложит
+   поставить через apt. На macOS нужен sandbox-exec.
 2. **Создаёт `.venv`** на подходящем Python и ставит зависимости только из готовых колёс, сверяя их
    хеши с `requirements.txt`.
 3. **Ставит Claude Code CLI** официальным установщиком, если его ещё нет (спросит разрешения).
-4. **Проверяет песочницу** (`deploy/check_sandbox.sh`): пробно запускает её так же, как для бота и Claude.
-   В Ubuntu 23.10 и новее AppArmor по умолчанию не даёт bubblewrap создать песочницу. Тогда установщик
-   предложит поставить профиль AppArmor, который разрешает это только bubblewrap (нужен sudo).
+4. **Проверяет песочницу** (`deploy/check_sandbox.sh`, нужен sudo): пробно запускает её так же, как
+   для бота и Claude. В Ubuntu 23.10 и новее AppArmor по умолчанию не даёт bubblewrap создать песочницу.
+   Тогда установщик предложит поставить профиль AppArmor, который разрешает это только bubblewrap.
 5. **Запускает мастер настройки** `./configure.sh` (см. ниже).
-6. **Предлагает установить бота службой** с автозапуском: systemd на Linux, launchd на macOS.
+6. **Предлагает установить бота службой** с автозапуском при включении компьютера: системная служба
+   systemd на Linux, launchd на macOS. Служба работает от вашего имени, не от root. Системная она потому,
+   что только системный systemd надёжно включает песочницу бота: пользовательский (`systemctl --user`)
+   в новых Ubuntu молча её не применяет.
 
-Чтобы бот на Linux стартовал при включении компьютера ещё до входа в систему, один раз выполните
-`sudo loginctl enable-linger $USER`.
+sudo нужен при установке и когда мастер настройки останавливает или перезапускает службу.
 
 ## Настройка: `./configure.sh`
 
@@ -110,9 +112,9 @@ cd calorie-bot
 
 | | Linux | macOS |
 |---|---|---|
-| Состояние | `systemctl --user status caloriebot` | `sudo launchctl print system/local.caloriebot` |
-| Перезапуск | `systemctl --user restart caloriebot` | `./deploy/mac/install.sh` |
-| Остановить | `systemctl --user stop caloriebot` | `sudo launchctl bootout system/local.caloriebot` |
+| Состояние | `systemctl status caloriebot` | `sudo launchctl print system/local.caloriebot` |
+| Перезапуск | `sudo systemctl restart caloriebot` | `./deploy/mac/install.sh` |
+| Остановить | `sudo systemctl stop caloriebot` | `sudo launchctl bootout system/local.caloriebot` |
 | Удалить службу | `./deploy/install_service.sh --uninstall` | `./deploy/mac/install.sh --uninstall` |
 | Запуск вручную | `./run_dev.sh` | `.venv/bin/python -m bot` |
 | Проверить настройку | `./run_dev.sh --check` | `.venv/bin/python -m bot --check` |
@@ -145,8 +147,8 @@ cd calorie-bot
   Модели доступен только ответ по JSON-схеме. Для поиска добавлены WebSearch и WebFetch, страницы
   открываются только с сайтов из белого списка, а найденные числа проверяет код. Если модель вызовет
   лишний инструмент, вызов обрывается.
-- **Сам бот на Linux тоже в песочнице** systemd (`deploy/sandbox.properties`): домашний каталог скрыт,
-  кроме папки проекта, а без песочницы бот не запускается.
+- **Сам бот на Linux тоже в песочнице** systemd (`deploy/sandbox.properties`): работает от вашего имени
+  без лишних прав, домашний каталог скрыт, кроме папки проекта. Без песочницы бот не запускается.
 - **Секреты** хранятся только в `.env`. Если права на файл шире 600, бот не стартует. Токены вычищаются
   из логов.
 - **Данные остаются у вас:** наружу уходят только запросы к Claude (текст и фото сообщений о еде)
@@ -159,7 +161,7 @@ cd calorie-bot
 ```
 
 На GitHub при каждом коммите тесты запускаются на Linux для Python 3.10–3.14 и на macOS (Apple Silicon).
-Отдельно проверяется песочница на Ubuntu 24.04 (`.github/workflows/tests.yml`).
+Отдельно на Ubuntu 22.04 и 24.04 проверяются песочница и установка службы (`.github/workflows/tests.yml`).
 
 Зависимости закреплены версиями и хешами для Python 3.10–3.14 на Linux (x86_64, aarch64) и macOS
 (Intel, Apple Silicon). Принимаются только релизы старше 14 дней. Чтобы обновить пакет, поменяйте версию

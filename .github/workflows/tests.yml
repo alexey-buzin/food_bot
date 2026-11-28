@@ -33,46 +33,35 @@ jobs:
         run: python -m unittest discover -s tests -t . -v
 
   sandbox:
-    # Ubuntu 24.04: AppArmor по умолчанию ограничивает user namespaces — проверка deploy/check_sandbox.sh
-    name: Песочница (Ubuntu 24.04)
-    runs-on: ubuntu-24.04
+    # Песочница и служба как у пользователя: deploy/check_sandbox.sh (на 24.04 AppArmor ограничивает user
+    # namespaces — скрипт ставит профиль для bwrap) и deploy/install_service.sh с фиктивными токенами:
+    # бот должен пройти проверку песочницы (bot/selfcheck.py) и дальше упереться только в Telegram.
+    name: Песочница и служба (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
     steps:
       - uses: actions/checkout@v4
-      - name: bubblewrap, пользовательский systemd, окружение на системном Python
+      - name: bubblewrap и окружение на системном Python
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q bubblewrap python3-venv
-          sudo loginctl enable-linger "$USER"
-          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
-          for i in $(seq 30); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep 1; done
           mkdir -p ~/.local/share/claude/versions          # Claude не нужен: проба подставляет /usr/bin/true
           /usr/bin/python3 -m venv .venv
           .venv/bin/pip install -q --only-binary=:all: --require-hashes -r requirements.txt
           echo "::notice::apparmor_restrict_unprivileged_userns=$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo нет)"
-      - name: Эксперимент — профиль bwrap и системная служба
-        continue-on-error: true
+      - name: Проверка песочницы (с установкой профиля AppArmor, если нужен)
+        run: printf 'д\n' | ./deploy/check_sandbox.sh
+      - name: Служба
         run: |
-          set +e
-          log=""
-          t() { local o rc; o="$("$@" 2>&1)"; rc=$?; log+="### $* → код $rc"$'\n'"${o:0:400}"$'\n'; }
-          sudo tee /etc/apparmor.d/caloriebot-bwrap >/dev/null <<'PROF'
-          abi <abi/4.0>,
-          include <tunables/global>
-          profile caloriebot-bwrap /usr/bin/bwrap flags=(unconfined) {
-            userns,
-          }
-          PROF
-          sudo apparmor_parser -r /etc/apparmor.d/caloriebot-bwrap; log+="apparmor_parser: $?"$'\n'
-          t bwrap --unshare-all --share-net --ro-bind / / /usr/bin/true
-          t bwrap --unshare-all --ro-bind / / /usr/bin/true
-          props=()
-          while IFS= read -r line || [[ -n "$line" ]]; do
-            [[ -z "$line" || "$line" == \#* ]] && continue
-            [[ "$line" == PrivateUsers=* ]] && continue      # системному systemd не нужен
-            line="${line//\{PROJECT_ROOT\}/\"$PWD\"}"; line="${line//\{HOME\}/$HOME}"
-            props+=(-p "$line")
-          done < deploy/sandbox.properties
-          t sudo systemd-run --wait --pipe --quiet --collect --uid="$(id -u)" --gid="$(id -g)" -E HOME="$HOME" \
-            --working-directory="$PWD" "${props[@]}" "$PWD/.venv/bin/python" -m bot.sandbox_probe
-          t sudo systemd-run --wait --pipe --quiet --collect --uid="$(id -u)" --gid="$(id -g)" -E HOME="$HOME" \
-            -p PrivateUsers=yes --working-directory="$PWD" "${props[@]}" "$PWD/.venv/bin/python" -m bot.sandbox_probe
-          o="${log//'%'/'%25'}"; echo "::notice title=Эксперимент::${o//$'\n'/'%0A'}"
+          printf '%s\n' "BOT_TOKEN=123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" "ALLOWED_USER_IDS=" \
+            "CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-AAAAAAAAAAAAAAAAAAAAAAAA" > .env
+          chmod 600 .env
+          ./deploy/install_service.sh
+          for i in $(seq 30); do grep -q "проверки пройдены" logs/bot.log 2>/dev/null && break; sleep 1; done
+          systemctl status caloriebot --no-pager || true
+          cat logs/bot.log || true
+          grep -q "проверки пройдены" logs/bot.log
+          ./deploy/install_service.sh --uninstall
+          ! systemctl is-enabled caloriebot 2>/dev/null

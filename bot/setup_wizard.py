@@ -624,6 +624,11 @@ def _run(cmd: list) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, check=False)
 
 
+def _sudo(cmd: list) -> bool:
+    """Службы бота системные (systemd на linux, launchd на mac) — управлять ими можно только через sudo."""
+    return subprocess.run(["sudo", *cmd], check=False).returncode == 0
+
+
 def running_bots() -> list:
     """Запущенные экземпляры бота: имена юнитов systemd (linux) или метка launchd (mac)."""
     if sys.platform == "darwin":
@@ -631,15 +636,15 @@ def running_bots() -> list:
     if not shutil.which("systemctl"):
         return []
     return [u for u in (LINUX_SERVICE, LINUX_DEV)
-            if _run(["systemctl", "--user", "is-active", u]).stdout.strip() == "active"]
+            if _run(["systemctl", "is-active", u]).stdout.strip() == "active"]
 
 
 def stop_bots(bots: list) -> bool:
     for bot in bots:
         if sys.platform == "darwin":
-            ok = subprocess.run(["sudo", "launchctl", "bootout", f"system/{bot}"], check=False).returncode == 0
+            ok = _sudo(["launchctl", "bootout", f"system/{bot}"])
         else:
-            ok = _run(["systemctl", "--user", "stop", bot]).returncode == 0
+            ok = _sudo(["systemctl", "stop", bot])
         if not ok:
             print(f"  Не удалось остановить {bot}.")
             return False
@@ -653,9 +658,9 @@ def restart_stopped() -> None:
     while _stopped:
         bot = _stopped.pop()
         if sys.platform == "darwin":
-            ok = subprocess.run(["sudo", "launchctl", "bootstrap", "system", str(MAC_PLIST)], check=False).returncode == 0
+            ok = _sudo(["launchctl", "bootstrap", "system", str(MAC_PLIST)])
         else:
-            ok = _run(["systemctl", "--user", "start", bot]).returncode == 0
+            ok = _sudo(["systemctl", "start", bot])
         print(f"Бот снова запущен ({bot})." if ok else f"Не удалось запустить {bot} — запустите вручную.")
 
 
@@ -690,8 +695,8 @@ def final_checks() -> None:
         return   # остановлен мастером — запустится при выходе уже с новыми настройками
     if (sys.platform != "darwin" and LINUX_SERVICE in running_bots()
             and yes("Бот запущен службой. Перезапустить, чтобы он прочитал новые настройки?")):
-        _run(["systemctl", "--user", "restart", LINUX_SERVICE])
-        print("Перезапущен.")
+        ok = _sudo(["systemctl", "restart", LINUX_SERVICE])
+        print("Перезапущен." if ok else "Не удалось перезапустить: sudo systemctl restart caloriebot")
     elif sys.platform == "darwin" and running_bots():
         print("Чтобы бот прочитал новые настройки, перезапустите службу: ./deploy/mac/install.sh")
 

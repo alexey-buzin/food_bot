@@ -2,7 +2,7 @@
 # Проверка песочницы без настроек и токенов (её вызывает install.sh; можно запускать отдельно).
 #   ./deploy/check_sandbox.sh           — проверить; при известной проблеме предложить исправление
 #   ./deploy/check_sandbox.sh --no-fix  — только проверить
-# linux: в той же песочнице systemd, что и служба, запускается python -m bot.sandbox_probe — он проверяет
+# linux: в той же песочнице systemd, что и служба (нужен sudo), запускается python -m bot.sandbox_probe — он проверяет
 # ограничения и запускает bwrap так же, как для Claude. На Ubuntu 23.10+ AppArmor по умолчанию запрещает
 # непривилегированные user namespaces (kernel.apparmor_restrict_unprivileged_userns = 1) — тогда bwrap
 # не стартует; лечится профилем AppArmor, разрешающим их только bwrap.
@@ -13,6 +13,7 @@ PY="$ROOT/.venv/bin/python"
 FIX=1
 [[ "${1:-}" == "--no-fix" ]] && FIX=0
 PROFILE=/etc/apparmor.d/caloriebot-bwrap
+source "$ROOT/deploy/lib.sh"
 
 [[ -x "$PY" ]] || { echo "  ✗ нет $ROOT/.venv — сначала ./install.sh"; exit 1; }
 
@@ -23,26 +24,21 @@ if [[ "$(uname -s)" == Darwin ]]; then
     echo "  ✗ песочница sandbox-exec не работает:"; echo "$out" | sed 's/^/    /'; exit 1
 fi
 
-probe() {  # проба в песочнице systemd; вывод — в $out
-    local props=() line
-    while IFS= read -r line || [[ -n "$line" ]]; do
-        [[ -z "$line" || "$line" == \#* ]] && continue
-        line="${line//\{PROJECT_ROOT\}/\"$ROOT\"}"
-        line="${line//\{HOME\}/$HOME}"
-        props+=(-p "$line")
-    done < "$ROOT/deploy/sandbox.properties"
-    out="$(systemd-run --user --wait --pipe --quiet --collect --unit="caloriebot-probe-$$" \
-        --working-directory="$ROOT" "${props[@]}" "$PY" -m bot.sandbox_probe 2>&1)"
+probe() {  # проба в песочнице systemd (системный юнит от вашего имени, как служба); вывод — в $out
+    out="$(sandbox_run "$ROOT" "caloriebot-probe-$$" "$PY" -m bot.sandbox_probe 2>&1)"
 }
 
 plain_bwrap_ok() {
     bwrap --unshare-all --ro-bind / / /usr/bin/true >/dev/null 2>&1
 }
 
-if probe; then
+echo "  Проба запускается системным юнитом systemd от вашего имени, как служба бота — нужен sudo."
+sudo -v || { echo "  ✗ без sudo песочницу не проверить"; exit 1; }
+probe
+rc=$?
+if [[ $rc == 0 ]]; then
     echo "  ✓ песочница systemd и bubblewrap"; exit 0
 fi
-rc=$?
 echo "  ✗ песочница не работает (код $rc):"
 [[ -n "$out" ]] && echo "$out" | sed 's/^/    /'
 if [[ ! -d "$HOME/.local/share/claude/versions" ]]; then
