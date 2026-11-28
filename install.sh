@@ -110,6 +110,9 @@ if [[ ! -x "$HOME/.local/bin/claude" || ! -d "$HOME/.local/share/claude/versions
 fi
 ok "$("$HOME/.local/bin/claude" --version 2>/dev/null | head -1)"
 
+step "Песочница"
+./deploy/check_sandbox.sh || die "без рабочей песочницы бот не запускается (см. выше); после исправления — ./install.sh"
+
 step "Настройка"
 ./configure.sh || die "настройка не завершена; продолжить: ./configure.sh, затем ./install.sh"
 

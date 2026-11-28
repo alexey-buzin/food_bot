@@ -441,6 +441,8 @@ def check_hour(value: str, lo: int, hi: int) -> None:
 
 def wait_for_message(token: str, wait_sec: int = 120) -> "dict | None":
     """Ждёт личное сообщение боту; возвращает отправителя, которого подтвердил пользователь."""
+    if not free_updates():
+        return None
     print(f"Напишите боту любое сообщение с добавляемого аккаунта Telegram. Жду до {wait_sec // 60} мин (Ctrl+C — отмена).")
     since, offset, rejected = time.time() - 5, None, set()
     deadline = time.monotonic() + wait_sec
@@ -610,12 +612,62 @@ def offer_girths_templates(ini: configparser.ConfigParser) -> None:
             print("  Создан. Внесите первые замеры — без них цель берётся из диапазонов [goals].")
 
 
-def service_state() -> str:
-    if sys.platform == "darwin" or not shutil.which("systemctl"):
-        return ""
-    res = subprocess.run(["systemctl", "--user", "is-active", "caloriebot.service"],
-                         capture_output=True, text=True, check=False)
-    return res.stdout.strip()
+# --- служба: пока бот работает, сообщения Telegram забирает он, а не мастер ------------------
+
+MAC_LABEL = "local.caloriebot"
+MAC_PLIST = Path("/Library/LaunchDaemons") / f"{MAC_LABEL}.plist"
+LINUX_SERVICE, LINUX_DEV = "caloriebot.service", "caloriebot-dev.service"
+_stopped: list = []     # службы, которые остановил мастер (запускаются снова при выходе)
+
+
+def _run(cmd: list) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, capture_output=True, text=True, check=False)
+
+
+def running_bots() -> list:
+    """Запущенные экземпляры бота: имена юнитов systemd (linux) или метка launchd (mac)."""
+    if sys.platform == "darwin":
+        return [MAC_LABEL] if _run(["launchctl", "print", f"system/{MAC_LABEL}"]).returncode == 0 else []
+    if not shutil.which("systemctl"):
+        return []
+    return [u for u in (LINUX_SERVICE, LINUX_DEV)
+            if _run(["systemctl", "--user", "is-active", u]).stdout.strip() == "active"]
+
+
+def stop_bots(bots: list) -> bool:
+    for bot in bots:
+        if sys.platform == "darwin":
+            ok = subprocess.run(["sudo", "launchctl", "bootout", f"system/{bot}"], check=False).returncode == 0
+        else:
+            ok = _run(["systemctl", "--user", "stop", bot]).returncode == 0
+        if not ok:
+            print(f"  Не удалось остановить {bot}.")
+            return False
+        if bot in (LINUX_SERVICE, MAC_LABEL):   # ручной запуск (run_dev.sh) обратно не запускаем
+            _stopped.append(bot)
+    return True
+
+
+def restart_stopped() -> None:
+    """Запускает службы, остановленные мастером (они прочитают новые настройки)."""
+    while _stopped:
+        bot = _stopped.pop()
+        if sys.platform == "darwin":
+            ok = subprocess.run(["sudo", "launchctl", "bootstrap", "system", str(MAC_PLIST)], check=False).returncode == 0
+        else:
+            ok = _run(["systemctl", "--user", "start", bot]).returncode == 0
+        print(f"Бот снова запущен ({bot})." if ok else f"Не удалось запустить {bot} — запустите вручную.")
+
+
+def free_updates() -> bool:
+    """Перед ожиданием сообщения: если бот запущен, предлагает остановить его на время."""
+    bots = running_bots()
+    if not bots:
+        return True
+    print("Бот сейчас запущен и сам забирает сообщения — мастер их не увидит.")
+    if not yes("Остановить бота на время добавления аккаунта? (по выходе из мастера он запустится снова)"):
+        return False
+    return stop_bots(bots)
 
 
 def final_checks() -> None:
@@ -634,12 +686,24 @@ def final_checks() -> None:
             cmd = [str(paths.safe_path("run_dev.sh")), "--claude-check"]
             env = {**os.environ, "UNIT": "caloriebot-check"}
         subprocess.run(cmd, cwd=paths.ROOT, env=env, check=False)
-    if service_state() == "active" and yes("Бот запущен службой. Перезапустить, чтобы он прочитал новые настройки?"):
-        subprocess.run(["systemctl", "--user", "restart", "caloriebot.service"], check=False)
+    if _stopped:
+        return   # остановлен мастером — запустится при выходе уже с новыми настройками
+    if (sys.platform != "darwin" and LINUX_SERVICE in running_bots()
+            and yes("Бот запущен службой. Перезапустить, чтобы он прочитал новые настройки?")):
+        _run(["systemctl", "--user", "restart", LINUX_SERVICE])
         print("Перезапущен.")
+    elif sys.platform == "darwin" and running_bots():
+        print("Чтобы бот прочитал новые настройки, перезапустите службу: ./deploy/mac/install.sh")
 
 
 def main() -> int:
+    try:
+        return run()
+    finally:
+        restart_stopped()
+
+
+def run() -> int:
     os.umask(0o077)
     env_path, ini_path = paths.ENV_FILE, paths.CONFIG_FILE
     print("Настройка бота. Текущие значения сохраняются; Enter — оставить как есть, Ctrl+C — выйти без сохранения.")

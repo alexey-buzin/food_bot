@@ -1,0 +1,59 @@
+name: Тесты
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Тесты (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        include:
+          - os: macos-latest      # Apple Silicon: колёса для mac и песочница sandbox-exec (tests/test_selfcheck.py)
+            python: "3.12"
+          - os: macos-latest
+            python: "3.14"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Зависимости (только колёса, по хешам)
+        run: python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
+      - name: Тесты
+        run: python -m unittest discover -s tests -t . -v
+
+  sandbox:
+    # Ubuntu 24.04: AppArmor по умолчанию ограничивает user namespaces — проверка deploy/check_sandbox.sh
+    name: Песочница (Ubuntu 24.04)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: bubblewrap, пользовательский systemd, окружение на системном Python
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q bubblewrap python3-venv
+          sudo loginctl enable-linger "$USER"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+          for i in $(seq 30); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep 1; done
+          mkdir -p ~/.local/share/claude/versions          # Claude не нужен: проба подставляет /usr/bin/true
+          /usr/bin/python3 -m venv .venv
+          .venv/bin/pip install -q --only-binary=:all: --require-hashes -r requirements.txt
+          echo "::notice::apparmor_restrict_unprivileged_userns=$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo нет)"
+      - name: Проба без исправлений
+        id: plain
+        continue-on-error: true
+        run: ./deploy/check_sandbox.sh --no-fix
+      - name: Проба с профилем AppArmor (если первая не прошла)
+        if: steps.plain.outcome == 'failure'
+        run: |
+          echo "::notice::без профиля песочница не работает — ставлю профиль AppArmor"
+          printf 'д\n' | ./deploy/check_sandbox.sh

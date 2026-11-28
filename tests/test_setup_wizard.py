@@ -136,6 +136,49 @@ class GirthsTemplateTest(unittest.TestCase):
             self.assertEqual([n for n, _ in w.missing_girths(ini, base=Path(d))], ["Пётр"])
 
 
+class ServiceStopTest(unittest.TestCase):
+    """Пока бот запущен, getUpdates отдаёт ему сообщения — мастер останавливает его и потом запускает."""
+
+    def setUp(self):
+        self.calls = []
+        active = {"caloriebot.service", "caloriebot-dev.service"}
+
+        def run(cmd):
+            self.calls.append(cmd)
+            out = "active" if cmd[2] == "is-active" and cmd[3] in active else "inactive"
+            return mock.Mock(returncode=0, stdout=out + "\n")
+
+        patches = [mock.patch.object(w, "_run", side_effect=run), mock.patch.object(w.sys, "platform", "linux"),
+                   mock.patch.object(w.shutil, "which", return_value="/usr/bin/systemctl"),
+                   mock.patch("builtins.print")]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(w._stopped.clear)
+
+    def test_stop_and_restart_only_service(self):
+        with mock.patch.object(w, "yes", return_value=True):
+            self.assertTrue(w.free_updates())
+        stops = [c[3] for c in self.calls if c[2] == "stop"]
+        self.assertEqual(stops, ["caloriebot.service", "caloriebot-dev.service"])
+        w.restart_stopped()
+        starts = [c[3] for c in self.calls if c[2] == "start"]
+        self.assertEqual(starts, ["caloriebot.service"])     # ручной run_dev.sh обратно не запускается
+        self.assertEqual(w._stopped, [])
+
+    def test_declined(self):
+        with mock.patch.object(w, "yes", return_value=False):
+            self.assertFalse(w.free_updates())
+        self.assertFalse([c for c in self.calls if c[2] == "stop"])
+
+    def test_restart_on_exit_even_after_ctrl_c(self):
+        w._stopped.append("caloriebot.service")
+        with mock.patch.object(w, "run", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                w.main()
+        self.assertIn(["systemctl", "--user", "start", "caloriebot.service"], self.calls)
+
+
 class HelpersTest(unittest.TestCase):
     def test_archive_name(self):
         self.assertEqual(w.archive_name_from("Анна", "Иванова"), "Анна Иванова")
