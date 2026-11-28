@@ -48,31 +48,31 @@ jobs:
           /usr/bin/python3 -m venv .venv
           .venv/bin/pip install -q --only-binary=:all: --require-hashes -r requirements.txt
           echo "::notice::apparmor_restrict_unprivileged_userns=$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo нет)"
-      - name: Диагностика по частям
+      - name: Эксперимент — профиль bwrap и системная служба
         continue-on-error: true
         run: |
           set +e
-          note() { local t="$1"; shift; local o; o="$("$@" 2>&1)"; local rc=$?; o="${o//'%'/'%25'}"; o="${o//$'\n'/'%0A'}"; echo "::notice title=$t (код $rc)::${o:0:900}"; }
-          note "bwrap отдельно" bwrap --unshare-all --ro-bind / / /usr/bin/true
-          note "systemd-run простой" systemd-run --user --wait --pipe --quiet --collect /usr/bin/true
-          note "systemd-run PrivateUsers" systemd-run --user --wait --pipe --quiet --collect -p PrivateUsers=yes /usr/bin/true
-          note "systemd-run PrivateUsers+ProtectHome" systemd-run --user --wait --pipe --quiet --collect -p PrivateUsers=yes -p ProtectHome=tmpfs /usr/bin/true
-          note "systemd-run PrivateUsers + bwrap внутри" systemd-run --user --wait --pipe --quiet --collect -p PrivateUsers=yes bwrap --unshare-all --ro-bind / / /usr/bin/true
-      - name: Проба без исправлений
-        id: plain
-        continue-on-error: true
-        run: |
-          set +e
-          out="$(./deploy/check_sandbox.sh --no-fix 2>&1)"; rc=$?
-          echo "$out"; o="${out//'%'/'%25'}"; echo "::notice title=Проба без исправлений (код $rc)::${o//$'\n'/'%0A'}"
-          exit $rc
-      - name: Проба с профилем AppArmor (если первая не прошла)
-        if: steps.plain.outcome == 'failure'
-        run: |
-          set +e
-          out="$(printf 'д\n' | ./deploy/check_sandbox.sh 2>&1)"; rc=$?
-          echo "$out"; o="${out//'%'/'%25'}"; echo "::notice title=Проба с профилем (код $rc)::${o//$'\n'/'%0A'}"
-          note() { local t="$1"; shift; local o; o="$("$@" 2>&1)"; local rc=$?; o="${o//'%'/'%25'}"; o="${o//$'\n'/'%0A'}"; echo "::notice title=$t (код $rc)::${o:0:900}"; }
-          note "после профиля: bwrap отдельно" bwrap --unshare-all --ro-bind / / /usr/bin/true
-          note "после профиля: PrivateUsers + bwrap" systemd-run --user --wait --pipe --quiet --collect -p PrivateUsers=yes bwrap --unshare-all --ro-bind / / /usr/bin/true
-          exit $rc
+          log=""
+          t() { local o rc; o="$("$@" 2>&1)"; rc=$?; log+="### $* → код $rc"$'\n'"${o:0:400}"$'\n'; }
+          sudo tee /etc/apparmor.d/caloriebot-bwrap >/dev/null <<'PROF'
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile caloriebot-bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+          }
+          PROF
+          sudo apparmor_parser -r /etc/apparmor.d/caloriebot-bwrap; log+="apparmor_parser: $?"$'\n'
+          t bwrap --unshare-all --share-net --ro-bind / / /usr/bin/true
+          t bwrap --unshare-all --ro-bind / / /usr/bin/true
+          props=()
+          while IFS= read -r line || [[ -n "$line" ]]; do
+            [[ -z "$line" || "$line" == \#* ]] && continue
+            [[ "$line" == PrivateUsers=* ]] && continue      # системному systemd не нужен
+            line="${line//\{PROJECT_ROOT\}/\"$PWD\"}"; line="${line//\{HOME\}/$HOME}"
+            props+=(-p "$line")
+          done < deploy/sandbox.properties
+          t sudo systemd-run --wait --pipe --quiet --collect --uid="$(id -u)" --gid="$(id -g)" -E HOME="$HOME" \
+            --working-directory="$PWD" "${props[@]}" "$PWD/.venv/bin/python" -m bot.sandbox_probe
+          t sudo systemd-run --wait --pipe --quiet --collect --uid="$(id -u)" --gid="$(id -g)" -E HOME="$HOME" \
+            -p PrivateUsers=yes --working-directory="$PWD" "${props[@]}" "$PWD/.venv/bin/python" -m bot.sandbox_probe
+          o="${log//'%'/'%25'}"; echo "::notice title=Эксперимент::${o//$'\n'/'%0A'}"
