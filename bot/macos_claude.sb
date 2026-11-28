@@ -1,0 +1,37 @@
+;; Песочница macOS (Seatbelt, sandbox-exec) для одного вызова `claude -p` — аналог bwrap на linux.
+;; Параметры подставляет bot/claude_runner.py (sandbox-exec -D ИМЯ=путь):
+;;   CLAUDE_BIN — бинарник Claude (единственная программа, которую можно запустить);
+;;   PROMPT, SETTINGS — системный промпт и файл разрешений (только чтение);
+;;   CWD_DIR — пустая рабочая папка (только чтение);
+;;   HOME_DIR, TMP_DIR — служебное состояние Claude и его временные файлы (чтение и запись).
+;; Проверено 2026-11-08 (mac, Claude 2.1.319): оценка по схеме и поиск WebSearch/WebFetch работают.
+(version 1)
+(allow default)
+
+;; Файлы. Весь /Users (домашний каталог: .env, база, фото, ключи SSH), внешние диски, общие временные
+;; папки и связки ключей — недоступны. Системные библиотеки (/System, /usr, /Library) — только чтение.
+(deny file-read* file-write*
+    (subpath "/Users") (subpath "/Volumes") (subpath "/private/var/folders")
+    (subpath "/private/tmp") (subpath "/private/var/root") (subpath "/Library/Keychains"))
+(deny file-write* (subpath "/"))
+(allow file-read*
+    (literal (param "CLAUDE_BIN")) (literal (param "PROMPT")) (literal (param "SETTINGS"))
+    (subpath (param "CWD_DIR")))
+(allow file-read* file-write* (subpath (param "HOME_DIR")) (subpath (param "TMP_DIR")))
+(allow file-write* (literal "/dev/null") (literal "/dev/tty") (literal "/dev/dtracehelper"))
+
+;; Программы: только сам Claude (ни оболочки, ни git, ни curl).
+(deny process-exec)
+(allow process-exec (literal (param "CLAUDE_BIN")))
+
+;; Сеть: только HTTPS наружу (API Anthropic, WebFetch) и DNS. Ни localhost, ни Unix-сокетов других программ.
+(deny network*)
+(allow network-outbound (remote ip "*:443"))
+(allow network-outbound (remote unix-socket (path-literal "/private/var/run/mDNSResponder")))
+
+;; Системные службы: связка ключей (там личный вход Claude Code), буфер обмена, экран, управление
+;; другими программами, разрешения TCC.
+(deny mach-lookup
+    (global-name "com.apple.SecurityServer") (global-name "com.apple.security.agent")
+    (global-name-prefix "com.apple.pasteboard") (global-name "com.apple.coreservices.appleevents")
+    (global-name-prefix "com.apple.windowserver") (global-name "com.apple.tccd"))

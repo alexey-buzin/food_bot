@@ -1,0 +1,17 @@
+# Шаблон unit-файла. Настоящий файл собирает deploy/install_service.sh:
+# подставляет пути и добавляет ограничения из deploy/sandbox.properties.
+[Unit]
+Description=Telegram-бот: дневник калорий и белка
+# Перезапускать без ограничения числа попыток (сеть может пропадать надолго)
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory={PROJECT_UNQUOTED}
+ExecStart="{PROJECT_UNQUOTED}/.venv/bin/python" -m bot
+Restart=always
+RestartSec=10
+# 2 — ошибка конфигурации (.env), 3 — нет песочницы: перезапуск не поможет, нужен человек
+RestartPreventExitStatus=2 3
+KillSignal=SIGTERM
+TimeoutStopSec=30

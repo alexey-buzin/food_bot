@@ -1,0 +1,14 @@
+# Секреты
+.env
+
+# Данные и состояние (единственный источник правды — БД, в git не хранится)
+data/
+archive/
+logs/
+runtime/
+
+# Окружение Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

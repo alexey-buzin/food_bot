@@ -1,0 +1,7 @@
+dish_class,cv_pct,kcal_min,kcal_max,samples
+standard,21.8,0,950,16
+simple_cooked,21.3,59,285,11
+home_composite,15.0,16,405,72
+bakery,15.7,83,388,10
+cafe,12.8,88,416,16
+drinks,8.2,21,135,4

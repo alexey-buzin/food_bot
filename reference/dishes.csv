@@ -1,0 +1,55 @@
+id,name,synonyms,family,dish_class,ingredients,cooked_grams
+borsch_beef,Борщ с говядиной,борщ;борщ мясной,borsch,home_composite,beef_stew_raw:500;beet:400;cabbage:400;potato_raw:400;carrot:150;onion:150;tomato_paste:50;oil_sunflower:30;sugar:10,4000
+borsch_lean,Борщ постный,борщ без мяса;вегетарианский борщ,borsch,home_composite,beet:400;cabbage:400;potato_raw:400;carrot:150;onion:150;tomato_paste:50;oil_sunflower:40;sugar:10,3500
+shchi,Щи с говядиной,щи;щи из свежей капусты,shchi,home_composite,beef_stew_raw:400;cabbage:600;potato_raw:400;carrot:150;onion:100;oil_sunflower:20,3500
+chicken_noodle_soup,Куриный суп с лапшой,куриный суп;суп с лапшой;куриная лапша,chicken_soup,home_composite,chicken_whole_raw:600;pasta_dry:150;potato_raw:300;carrot:150;onion:100,3000
+rassolnik,Рассольник,рассольник с перловкой,rassolnik,home_composite,beef_stew_raw:400;pearl_barley_dry:100;pickles:200;potato_raw:400;carrot:100;onion:100;oil_sunflower:20,3300
+solyanka,Солянка сборная мясная,солянка,solyanka,home_composite,beef_boiled:200;sausage_frankfurter:200;ham:150;pickles:200;olives:50;tomato_paste:50;onion:150;oil_sunflower:30,2500
+pea_soup,Гороховый суп с копчёностями,гороховый суп;суп гороховый,pea_soup,home_composite,peas_dry:300;pork_belly_raw:200;potato_raw:300;carrot:100;onion:100,2500
+mushroom_soup,Грибной суп,суп грибной;суп с грибами,mushroom_soup,home_composite,mushrooms:400;potato_raw:400;carrot:100;onion:100;oil_sunflower:20,1800
+ukha,Уха,рыбный суп;суп рыбный,ukha,home_composite,cod_raw:500;potato_raw:400;carrot:100;onion:100,2500
+okroshka_kefir,Окрошка на кефире,окрошка,okroshka,home_composite,kefir:1000;potato_boiled:300;cucumber:300;egg_boiled:200;bologna:150;radish:100;green_onion:50,2200
+plov_pork,Плов со свининой,плов;плов домашний,plov,home_composite,rice_dry:500;pork_shoulder_raw:600;carrot:400;onion:200;oil_sunflower:100,2300
+plov_chicken,Плов с курицей,плов куриный,plov,home_composite,rice_dry:500;chicken_thigh_raw:600;carrot:400;onion:200;oil_sunflower:80,2200
+plov_lamb,Плов с бараниной,плов узбекский,plov,home_composite,rice_dry:500;lamb_raw:600;carrot:400;onion:200;oil_sunflower:120,2300
+pasta_navy,Макароны по-флотски,макароны с фаршем,pasta_navy,home_composite,pasta_dry:400;beef_minced_raw:400;onion:150;oil_sunflower:30,1500
+buckwheat_merchant,Гречка по-купечески,гречка с мясом,buckwheat_meat,home_composite,buckwheat_dry:300;pork_shoulder_raw:400;carrot:150;onion:150;tomato_paste:30;oil_sunflower:30,1600
+cutlets_home,Котлеты домашние,котлеты;котлета;котлеты свиные;котлеты говяжьи,cutlets,home_composite,beef_minced_raw:300;pork_minced_raw:300;bread_white:80;milk_3:100;onion:100;egg_raw:55;oil_sunflower:40,800
+cutlets_chicken,Котлеты куриные,куриные котлеты;котлета куриная,cutlets,home_composite,chicken_minced_raw:600;bread_white:60;milk_3:80;onion:100;egg_raw:55;oil_sunflower:30,800
+meatballs_tomato,Тефтели в томатном соусе,тефтели;фрикадельки в соусе,meatballs,home_composite,beef_minced_raw:400;rice_dry:80;onion:100;egg_raw:55;tomato_paste:60;sour_cream:100;flour_wheat:20,1300
+golubtsy,Голубцы,голубцы с мясом,golubtsy,home_composite,cabbage:800;beef_minced_raw:300;pork_minced_raw:200;rice_dry:100;onion:100;carrot:100;tomato_paste:60;sour_cream:100;oil_sunflower:20,1800
+stuffed_peppers,Перец фаршированный,фаршированный перец,stuffed_peppers,home_composite,pepper_bell:800;beef_minced_raw:250;pork_minced_raw:250;rice_dry:100;onion:100;carrot:100;tomato_paste:60;oil_sunflower:20,1700
+goulash,Гуляш из говядины,гуляш,goulash,home_composite,beef_stew_raw:800;onion:200;tomato_paste:50;flour_wheat:20;oil_sunflower:40,1500
+beef_stroganoff,Бефстроганов,бефстроганов из говядины,stroganoff,home_composite,beef_lean_raw:600;onion:150;sour_cream:200;flour_wheat:15;oil_sunflower:30,850
+potato_stew_pork,Картошка тушёная со свининой,жаркое;тушёная картошка с мясом;жаркое по-домашнему,potato_meat,home_composite,potato_raw:1000;pork_shoulder_raw:500;onion:150;carrot:150;oil_sunflower:40,1700
+vegetable_stew,Овощное рагу,рагу овощное;рагу,vegetable_stew,home_composite,potato_raw:400;zucchini:400;cabbage:300;carrot:150;onion:150;pepper_bell:200;tomato_paste:40;oil_sunflower:50,1500
+fried_potatoes,Картошка жареная,жареная картошка;картофель жареный,fried_potatoes,simple_cooked,potato_raw:1000;onion:100;oil_sunflower:80,800
+pelmeni,Пельмени домашние варёные,пельмени,pelmeni,home_composite,flour_wheat:500;egg_raw:55;beef_minced_raw:250;pork_minced_raw:250;onion:100,1300
+vareniki_potato,Вареники с картошкой,вареники с картофелем,vareniki,home_composite,flour_wheat:500;egg_raw:55;potato_raw:800;onion:100;oil_sunflower:30,1600
+vareniki_cottage,Вареники с творогом,вареники творожные,vareniki,home_composite,flour_wheat:500;egg_raw:110;cottage_cheese_4:600;sugar:50,1500
+syrniki,Сырники,сырник;творожники,syrniki,bakery,cottage_cheese_4:500;egg_raw:55;flour_wheat:60;sugar:40;oil_sunflower:40,600
+blini,Блины на молоке,блины;блин,blini,bakery,milk_3:500;egg_raw:110;flour_wheat:250;sugar:30;oil_sunflower:40,850
+oladyi,Оладьи на кефире,оладьи;оладушки,oladyi,bakery,kefir:500;egg_raw:55;flour_wheat:300;sugar:40;oil_sunflower:60,800
+draniki,Драники,картофельные оладьи,draniki,bakery,potato_raw:1000;flour_wheat:60;egg_raw:110;onion:100;oil_sunflower:100,800
+cottage_casserole,Творожная запеканка,запеканка;запеканка из творога,casserole,bakery,cottage_cheese_4:500;egg_raw:110;semolina_dry:50;sugar:60;sour_cream:50,700
+omelet_milk,Омлет с молоком,омлет из яиц с молоком,omelet,simple_cooked,egg_raw:330;milk_3:150;butter:10,450
+oat_porridge_milk,Овсяная каша на молоке,овсянка на молоке,porridge_milk,simple_cooked,oats_dry:80;milk_3:400;sugar:10;butter:10,450
+semolina_porridge,Манная каша на молоке,манка;манная каша,porridge_milk,simple_cooked,semolina_dry:60;milk_3:500;sugar:15;butter:10,550
+rice_porridge_milk,Рисовая каша на молоке,рисовая каша,porridge_milk,simple_cooked,rice_dry:100;milk_3:600;sugar:20;butter:15,700
+olivier,Оливье,салат оливье;оливье с колбасой,olivier,home_composite,potato_boiled:400;carrot:150;egg_boiled:220;bologna:300;pickles:200;green_peas:200;mayonnaise:200,1670
+vinaigrette,Винегрет,винегрет с маслом,vinaigrette,home_composite,beet_boiled:400;potato_boiled:300;carrot:150;pickles:150;sauerkraut:150;green_peas:100;oil_sunflower:50,1300
+shuba,Сельдь под шубой,шуба;селёдка под шубой,shuba,home_composite,herring_pickled:300;potato_boiled:300;carrot:200;beet_boiled:300;egg_boiled:110;onion:50;mayonnaise:200,1460
+veg_salad_oil,Салат из огурцов и помидоров с маслом,овощной салат;салат из огурцов и помидоров,veg_salad,home_composite,cucumber:300;tomato:300;onion:50;oil_sunflower:30,680
+veg_salad_sour_cream,Салат из огурцов и помидоров со сметаной,овощной салат со сметаной,veg_salad,home_composite,cucumber:300;tomato:300;sour_cream:100,700
+crab_salad,Крабовый салат,салат с крабовыми палочками,crab_salad,home_composite,crab_sticks:250;corn_sweet:200;egg_boiled:220;rice_boiled:150;cucumber:150;mayonnaise:150,1120
+greek_salad,Греческий салат,салат греческий,greek_salad,home_composite,tomato:200;cucumber:200;pepper_bell:100;onion:30;olives:50;cheese_feta:100;oil_olive:30,710
+caesar_chicken,Цезарь с курицей,салат цезарь;цезарь,caesar,cafe,lettuce:150;chicken_breast_roasted:120;bread_white:40;cheese_parmesan:20;mayonnaise:40;oil_olive:10;tomato:60,440
+burger,Бургер с говядиной,бургер;гамбургер;чизбургер,burger,cafe,bread_white:80;beef_minced_raw:150;cheese_cheddar:20;lettuce:15;tomato:30;pickles:15;ketchup:15;mayonnaise:15,300
+shawarma_chicken,Шаурма с курицей,шаурма;шаверма,shawarma,cafe,pita:120;chicken_thigh_roasted:150;cabbage:60;tomato:50;cucumber:50;mayonnaise:50,480
+pizza_margherita,Пицца Маргарита,пицца с сыром,pizza,cafe,flour_wheat:250;oil_olive:20;tomato_paste:60;cheese_mozzarella:200,650
+pizza_pepperoni,Пицца пепперони,пицца;пепперони,pizza,cafe,flour_wheat:250;oil_olive:20;tomato_paste:60;cheese_mozzarella:180;salami:100,740
+carbonara,Паста карбонара,карбонара;спагетти карбонара,pasta_cafe,cafe,pasta_dry:100;bacon_cooked:50;cream_heavy:60;cheese_parmesan:25;egg_yolk:20,350
+bolognese,Паста болоньезе,болоньезе;спагетти болоньезе,pasta_cafe,cafe,pasta_dry:100;beef_minced_raw:100;tomato_paste:30;tomato:100;onion:30;oil_olive:10;cheese_parmesan:10,420
+cappuccino,Капучино,капучино,coffee_milk,drinks,milk_2:150;coffee_black:30,180
+latte,Латте,кофе латте;кофе с молоком,coffee_milk,drinks,milk_2:250;coffee_black:50,300
+cocoa_milk,Какао на молоке,какао,cocoa,drinks,milk_3:200;cocoa_powder:10;sugar:15,225
